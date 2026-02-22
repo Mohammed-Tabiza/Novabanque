@@ -1,0 +1,14 @@
+[project]
+name = "agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "adk-agui-middleware>=1.5.1",
+    "ag-ui-adk>=0.4.2",
+    "fastapi>=0.129.2",
+    "google-adk>=1.9.0",
+    "litellm>=1.81.13",
+    "uvicorn>=0.41.0",
+]

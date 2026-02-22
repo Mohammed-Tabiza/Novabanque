@@ -1,0 +1,145 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #04060F;
+  --foreground: #E8EAF0;
+  --gold: #E6B422;
+  --navy: #080D1A;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+/* ── CopilotKit Custom Theme ──────────────────────── */
+.copilotKitSidebar {
+  --copilot-kit-primary-color: #E6B422 !important;
+  --copilot-kit-contrast-color: #10131D !important;
+  --copilot-kit-secondary-color: #142038 !important;
+  --copilot-kit-background-color: #080D1A !important;
+  --copilot-kit-secondary-contrast-color: #F2F5FB !important;
+  --copilot-kit-input-background-color: #0D1529 !important;
+  --copilot-kit-separator-color: #2A3F6E !important;
+  --copilot-kit-muted-color: #8A9BBB !important;
+  --copilot-kit-scrollbar-color: #2A3F6E !important;
+  border-left: 1px solid #1C2E50 !important;
+}
+
+.copilotKitSidebar .copilotKitMessages,
+.copilotKitSidebar .copilotKitMessage.copilotKitAssistantMessage,
+.copilotKitSidebar .copilotKitMarkdownElement,
+.copilotKitSidebar .copilotKitInput > textarea {
+  color: #F2F5FB !important;
+}
+
+.copilotKitSidebar .copilotKitInput > textarea::placeholder {
+  color: #9AAAC7 !important;
+}
+
+.copilotKitSidebar .copilotKitHeader > button,
+.copilotKitSidebar .copilotKitInputControlButton[disabled] {
+  color: #8A9BBB !important;
+}
+
+/* ── Scrollbar ────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1C2E50; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #243968; }
+
+/* ── Glass card ───────────────────────────────────── */
+.glass-card {
+  background: linear-gradient(135deg, rgba(13, 21, 41, 0.9) 0%, rgba(8, 13, 26, 0.95) 100%);
+  border: 1px solid rgba(230, 180, 34, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+/* ── Number animation ─────────────────────────────── */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.count-animate {
+  animation: countUp 0.5s ease forwards;
+}
+
+/* ── Status indicators ────────────────────────────── */
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.status-active { background: #48BB78; box-shadow: 0 0 6px #48BB7880; }
+.status-pending { background: #E6B422; box-shadow: 0 0 6px #E6B42280; }
+.status-inactive { background: #4A5568; }
+
+/* ── Gradient text ────────────────────────────────── */
+.text-gradient-gold {
+  background: linear-gradient(135deg, #F5C842 0%, #E6B422 50%, #C49A14 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Nav item ─────────────────────────────────────── */
+.nav-item {
+  transition: all 0.2s ease;
+  border-left: 2px solid transparent;
+}
+.nav-item:hover {
+  background: rgba(230, 180, 34, 0.06);
+  border-left-color: rgba(230, 180, 34, 0.3);
+}
+.nav-item.active {
+  background: rgba(230, 180, 34, 0.1);
+  border-left-color: #E6B422;
+}
+
+/* ── Table rows ────────────────────────────────────── */
+.table-row-hover {
+  transition: background 0.15s ease;
+}
+.table-row-hover:hover {
+  background: rgba(230, 180, 34, 0.04);
+}
+
+/* ── Input fields ──────────────────────────────────── */
+.bank-input {
+  background: rgba(8, 13, 26, 0.8);
+  border: 1px solid #1C2E50;
+  color: #E8EAF0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.bank-input:focus {
+  outline: none;
+  border-color: #E6B422;
+  box-shadow: 0 0 0 2px rgba(230, 180, 34, 0.1);
+}
+
+/* ── Primary button ────────────────────────────────── */
+.btn-primary {
+  background: linear-gradient(135deg, #F5C842, #C49A14);
+  color: #04060F;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(230, 180, 34, 0.3);
+}
+.btn-primary:active { transform: translateY(0); }
+
+/* ── Card shimmer loading ──────────────────────────── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #0D1529 25%, #142038 50%, #0D1529 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+

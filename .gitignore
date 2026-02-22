@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env.local
+.env
+__pycache__/
+*.pyc
+.venv/
+*.tsbuildinfo
+agent/.git/
+agent/__pycache__/
+agent/.venv/
