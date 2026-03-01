@@ -18,6 +18,15 @@ import uvicorn
 from datetime import datetime, timedelta
 from typing import Optional, List
 from uuid import uuid4
+
+# ── Patch critique : forcer le SDK openai vers Ollama AVANT tout import ADK ──
+# Le SDK Python openai (>= 1.x) lit OPENAI_API_KEY et OPENAI_BASE_URL
+# au moment de l'import. Sans ce patch, adk_agui_middleware instancie un
+# client pointant vers api.openai.com et provoque l'erreur 401.
+_ollama_base = os.getenv("LITELLM_API_BASE", "http://localhost:11434")
+os.environ.setdefault("OPENAI_API_KEY", os.getenv("LITELLM_API_KEY", "ollama"))
+os.environ.setdefault("OPENAI_BASE_URL", _ollama_base.rstrip("/") + "/v1")
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -955,6 +964,37 @@ def search_transactions(
         "query": query,
     }
 
+def get_beneficiaries(context: CallbackContext) -> dict:
+    """
+    Retourne la liste des bénéficiaires enregistrés et navigue vers la vue comptes.
+    Appelle display_beneficiary pour chaque bénéficiaire côté frontend.
+    """
+    state = get_banking_state(context)
+
+    # Si les données ne sont pas encore chargées, les charger d'abord
+    if not state.beneficiaries:
+        load_banking_data(context)
+        state = get_banking_state(context)
+
+    beneficiaries_data = [
+        {
+            "id": b.id,
+            "name": b.name,
+            "iban": b.iban,
+            "bank": b.bank,
+        }
+        for b in state.beneficiaries
+    ]
+
+    return {
+        "count": len(beneficiaries_data),
+        "beneficiaries": beneficiaries_data,
+        # Le message guide l'agent pour qu'il appelle display_beneficiary
+        "instruction": (
+            "Pour chaque bénéficiaire dans la liste, appelle display_beneficiary "
+            "avec les champs id, name, iban, bank."
+        ),
+    }
 
 # ── Build ADK Agent ──────────────────────────────────────────────
 
@@ -970,6 +1010,7 @@ tools = [
     FunctionTool(func=show_analytics),
     FunctionTool(func=show_income_analytics),
     FunctionTool(func=search_transactions),
+    FunctionTool(func=get_beneficiaries),
 ]
 
 SYSTEM_PROMPT = """Tu es l'assistant bancaire IA de NovaBanque, une banque privée de premier rang.
@@ -1017,6 +1058,7 @@ Tu aides les clients à gérer leurs finances via une interface moderne et inter
 - "analytique / dépenses" → `show_analytics`
 - "revenus / salaires / rentrées d'argent" → `show_income_analytics` puis `display_income_summary`
   - Ensuite réponse chat courte uniquement (pas de tableau détaillé).
+- "bénéficiaires / destinataires / contacts" → `get_beneficiaries` puis `display_beneficiary` pour chaque entrée
 """
 
 LITELLM_MODEL = os.getenv("LITELLM_MODEL", "ollama/minimax-m2.5:cloud")
@@ -1027,6 +1069,7 @@ banking_llm_agent = LlmAgent(
     model=LiteLlm(
         model=LITELLM_MODEL,
         api_base=LITELLM_API_BASE,
+        api_key=os.getenv("LITELLM_API_KEY", "ollama"),
     ),
     instruction=SYSTEM_PROMPT,
     tools=tools,

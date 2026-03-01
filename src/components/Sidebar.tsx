@@ -12,6 +12,7 @@ const navItems: Array<{ key: BankingView; label: string }> = [
   { key: "transfer", label: "Virement" },
   { key: "standing-orders", label: "Prelevements" },
   { key: "analytics", label: "Analytique" },
+  { key: "new-component", label: "New Component" },
 ];
 
 export function Sidebar({ currentView, accounts }: SidebarProps) {

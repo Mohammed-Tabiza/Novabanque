@@ -1,10 +1,20 @@
 import {
   CopilotRuntime,
-  type CopilotServiceAdapter,
-  type CopilotRuntimeChatCompletionRequest,
-  type CopilotRuntimeChatCompletionResponse,
+  OpenAIAdapter,
   copilotRuntimeNextJSAppRouterEndpoint,
 } from "@copilotkit/runtime";
+import OpenAI from "openai";
+
+// Client OpenAI pointant vers Ollama (API compatible)
+const ollama = new OpenAI({
+  baseURL: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434/v1",
+  apiKey: process.env.OLLAMA_API_KEY ?? "ollama", // valeur quelconque, Ollama n'en a pas besoin
+});
+
+const serviceAdapter = new OpenAIAdapter({
+  openai: ollama,
+  model: process.env.OLLAMA_MODEL ?? "minimax-m2.5:cloud",
+});
 
 const runtime = new CopilotRuntime({
   remoteEndpoints: [
@@ -12,20 +22,9 @@ const runtime = new CopilotRuntime({
   ],
 });
 
-const fallbackAdapter: CopilotServiceAdapter = {
-  name: "RemoteFallbackAdapter",
-  provider: "openai",
-  model: "minimax-m2.5:cloud",
-  async process(
-    request: CopilotRuntimeChatCompletionRequest,
-  ): Promise<CopilotRuntimeChatCompletionResponse> {
-    return { threadId: request.threadId ?? `thread-${Date.now()}` };
-  },
-};
-
 const { handleRequest } = copilotRuntimeNextJSAppRouterEndpoint({
   runtime,
-  serviceAdapter: fallbackAdapter,
+  serviceAdapter,
   endpoint: "/api/copilotkit",
 });
 

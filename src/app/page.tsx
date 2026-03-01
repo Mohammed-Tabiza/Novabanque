@@ -25,10 +25,11 @@ import { Notification } from "@/components/Notification";
 import { AccountSummaryCard } from "@/components/generative/AccountSummaryCard";
 import { TransactionCard } from "@/components/generative/TransactionCard";
 import { TransferConfirmModal } from "@/components/TransferConfirmModal";
+import { BeneficiaryCard }    from "@/components/generative/BeneficiaryCard"; 
 
 const agentBaseUrl = process.env.NEXT_PUBLIC_AGENT_BASE_URL ?? "http://localhost:8000";
 const CENTRAL_RENDER_WINDOW_MS = 1200;
-type CentralSection = "accounts" | "transactions" | "standingOrders" | "analytics";
+type CentralSection = "accounts" | "transactions" | "standingOrders" | "analytics" | "beneficiaries";
 
 type AssistantCardsState = {
   accounts: Array<Parameters<typeof AccountSummaryCard>[0]>;
@@ -62,6 +63,13 @@ type AssistantCardsState = {
     monthlyIncome: Array<{ month: string; amount: number }>;
     recentIncomeItems: Array<{ id: string; label: string; counterparty: string; amount: number }>;
   } | null;
+
+  beneficiaries: Array<{
+      id: string;
+      name: string;
+      iban: string;
+      bank: string;
+    }>;
 };
 
 type TransferResultState = {
@@ -74,6 +82,8 @@ type TransferResultState = {
   executedAt: string;
   status: "completed";
 };
+
+
 
 function parseAgentState(value: unknown): Partial<BankingState> {
   if (!value) return {};
@@ -108,13 +118,16 @@ function parseAgentState(value: unknown): Partial<BankingState> {
 
 export default function BankingAppPage() {
   const { agent } = useAgent({ agentId: "default" });
-  const [assistantCards, setAssistantCards] = useState<AssistantCardsState>({
+  const [assistantCards, setAssistantCards] = useState<AssistantCardsState>(
+    {
     accounts: [],
     transactions: [],
     standingOrders: [],
     analytics: null,
     incomeAnalytics: null,
-  });
+    beneficiaries: [],
+  }
+);
   const [isTransferProcessing, setIsTransferProcessing] = useState(false);
   const [transferResult, setTransferResult] = useState<TransferResultState | null>(null);
   const lastCentralRenderAtRef = useRef(0);
@@ -183,6 +196,7 @@ export default function BankingAppPage() {
       standingOrders: [],
       analytics: null,
       incomeAnalytics: null,
+      beneficiaries: [],
     });
   }, []);
 
@@ -213,6 +227,7 @@ export default function BankingAppPage() {
         transactions: [],
         standingOrders: [],
         analytics: null,
+        beneficiaries: [],
         incomeAnalytics: null,
       };
 
@@ -498,6 +513,39 @@ export default function BankingAppPage() {
     },
   });
 
+  useCopilotAction({
+    // Le nom DOIT correspondre exactement à ce que l'agent appellera depuis Python
+    name: "display_beneficiary",
+    description: "Affiche une carte bénéficiaire dans la zone centrale.",
+    available: "enabled",
+    parameters: [
+      // Chaque paramètre correspond à une prop du composant BeneficiaryCard
+      { name: "id",   type: "string", required: true },
+      { name: "name", type: "string", required: true },
+      { name: "iban", type: "string", required: true },
+      { name: "bank", type: "string", required: true },
+    ],
+    handler: (args) => {
+      const payload = args as AssistantCardsState["beneficiaries"][number];
+
+      updateCentralCards("beneficiaries", (prev) => {
+        const next = [...prev.beneficiaries];
+        const index = next.findIndex((item) => item.id === payload.id);
+        if (index >= 0) next[index] = payload;   // mise à jour si déjà présent
+        else next.unshift(payload);              // ajout en tête sinon
+        return {
+          ...prev,
+          // Vider les autres sections pour garder la zone propre
+          accounts: [],
+          transactions: [],
+          standingOrders: [],
+          analytics: null,
+          incomeAnalytics: null,
+          beneficiaries: next.slice(0, 10),      // max 10 cartes
+        };
+      });
+    },
+  });
   const handleTransferCancel = useCallback(() => {
     setIsTransferProcessing(false);
     setTransferResult(null);
@@ -627,46 +675,51 @@ export default function BankingAppPage() {
         {safeState.notification && <Notification message={safeState.notification} type={safeState.notificationType ?? "info"} />}
 
         {(assistantCards.accounts.length > 0 ||
-          assistantCards.transactions.length > 0 ||
-          assistantCards.standingOrders.length > 0 ||
-          assistantCards.analytics !== null ||
-          assistantCards.incomeAnalytics !== null) && (
-          <section className="mx-6 mt-6 rounded-lg border border-[#1C2E50] bg-[#0A1224] p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-100">Rendus agent (zone centrale)</p>
-              <button
-                type="button"
-                className="rounded border border-[#1C2E50] px-2 py-1 text-xs text-slate-300"
-                onClick={clearCentralCards}
-              >
-                Effacer
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              {assistantCards.accounts.map((card) => (
-                <AccountSummaryCard
-                  key={card.accountId}
-                  {...card}
-                  onNavigate={() =>
-                    setState((prev) => ({
-                      ...prev,
-                      currentView: "transactions",
-                      selectedAccountId: card.accountId,
-                    }))
-                  }
-                />
-              ))}
-              {assistantCards.transactions.map((card) => (
-                <TransactionCard key={card.id} {...card} />
-              ))}
-              {assistantCards.standingOrders.map((order) => (
-                <StandingOrderAgentCard key={order.id} {...order} />
-              ))}
-              {assistantCards.analytics && <AnalyticsAgentCard {...assistantCards.analytics} />}
-              {assistantCards.incomeAnalytics && <IncomeAnalyticsAgentCard {...assistantCards.incomeAnalytics} />}
-            </div>
-          </section>
-        )}
+        assistantCards.transactions.length > 0 ||
+        assistantCards.standingOrders.length > 0 ||
+        assistantCards.analytics !== null ||
+        assistantCards.incomeAnalytics !== null ||
+        assistantCards.beneficiaries.length > 0) && (
+        <section className="mx-6 mt-6 rounded-lg border border-[#1C2E50] bg-[#0A1224] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-slate-100">Rendus agent (zone centrale)</p>
+            <button
+              type="button"
+              className="rounded border border-[#1C2E50] px-2 py-1 text-xs text-slate-300"
+              onClick={clearCentralCards}
+            >
+              Effacer
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {assistantCards.accounts.map((card) => (
+              <AccountSummaryCard
+                key={card.accountId}
+                {...card}
+                onNavigate={() =>
+                  setState((prev) => ({
+                    ...prev,
+                    currentView: "transactions",
+                    selectedAccountId: card.accountId,
+                  }))
+                }
+              />
+            ))}
+            {assistantCards.transactions.map((card) => (
+              <TransactionCard key={card.id} {...card} />
+            ))}
+            {assistantCards.standingOrders.map((order) => (
+              <StandingOrderAgentCard key={order.id} {...order} />
+            ))}
+            {assistantCards.beneficiaries.map((b) => (
+              <BeneficiaryCard key={b.id} {...b} />
+            ))}
+            {assistantCards.analytics && <AnalyticsAgentCard {...assistantCards.analytics} />}
+            {assistantCards.incomeAnalytics && <IncomeAnalyticsAgentCard {...assistantCards.incomeAnalytics} />}
+          </div>
+        </section>
+      )}
+
 
         {safeState.currentView === "transfer" && transferResult && (
           <section className="mx-6 mt-6 rounded-lg border border-emerald-700/40 bg-emerald-950/10 p-4">
